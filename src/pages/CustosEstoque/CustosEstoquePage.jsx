@@ -60,7 +60,7 @@ export function CustosEstoquePage() {
           dados.tipo === 'insumo'
             ? 'Item atualizado no estoque!'
             : dados.tipo === 'despesa_insumo'
-              ? 'Despesa de insumo atualizada!'
+              ? 'Despesa variável atualizada!'
               : 'Despesa fixa atualizada!';
         toast.success(msgSucesso);
       } else {
@@ -71,7 +71,7 @@ export function CustosEstoquePage() {
           dados.tipo === 'insumo'
             ? 'Item adicionado ao estoque!'
             : dados.tipo === 'despesa_insumo'
-              ? 'Despesa de insumo registrada!'
+              ? 'Despesa variável registrada!'
               : 'Despesa fixa cadastrada!';
         toast.success(msgSucesso);
       }
@@ -254,7 +254,7 @@ export function CustosEstoquePage() {
       {/* Alternador de Abas (Apenas Despesas) */}
       <Tabs
         tabs={[
-          { id: 'despesa_insumos', label: 'Despesas Insumos', icon: ShoppingBag, count: despesasInsumos.length },
+          { id: 'despesa_insumos', label: 'Despesas Variáveis', icon: ShoppingBag, count: despesasInsumos.length },
           { id: 'fixas', label: 'Despesas Fixas', icon: Layers, count: fixas.length },
         ]}
         activeTab={activeTab}
@@ -264,12 +264,12 @@ export function CustosEstoquePage() {
       {loading ? (
         <LoadingSpinner text="Carregando despesas..." />
       ) : activeTab === 'despesa_insumos' ? (
-        /* ABA DE DESPESA DE INSUMOS (CONTABILIZADA NO MÊS ADICIONADO) */
+        /* ABA DE DESPESAS VARIÁVEIS (CONTABILIZADA NO MÊS ADICIONADO) */
         renderListaDespesas(despesasInsumos, 'Adicionado em', {
           icon: ShoppingBag,
-          title: 'Nenhuma despesa de insumo registrada',
-          description: 'Registre aqui suas compras de insumos e materiais para contabilizar como gasto no mês.',
-          actionLabel: 'Registrar Despesa de Insumo',
+          title: 'Nenhuma despesa variável registrada',
+          description: 'Registre aqui compras de insumos, materiais ou outros gastos variáveis para contabilizar no mês.',
+          actionLabel: 'Registrar Despesa Variável',
         })
       ) : (
         /* ABA DE DESPESAS FIXAS */

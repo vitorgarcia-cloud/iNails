@@ -92,7 +92,7 @@ export function DespesaModal({
           ? itemParaEdicao.tipo === 'insumo'
             ? 'Editar Item do Estoque'
             : itemParaEdicao.tipo === 'despesa_insumo'
-              ? 'Editar Despesa de Insumo'
+              ? 'Editar Despesa Variável'
               : 'Editar Despesa Fixa'
           : tipo === 'insumo'
             ? 'Adicionar ao Estoque'
@@ -108,7 +108,7 @@ export function DespesaModal({
         <div className="mb-4">
           <Tabs
             tabs={[
-              { id: 'despesa_insumo', label: 'Despesas Insumos', icon: ShoppingBag },
+              { id: 'despesa_insumo', label: 'Despesas Variáveis', icon: ShoppingBag },
               { id: 'fixa', label: 'Despesa Fixa', icon: Layers },
             ]}
             activeTab={tipo}
@@ -130,14 +130,14 @@ export function DespesaModal({
             tipo === 'fixa'
               ? 'Descrição da Despesa *'
               : tipo === 'despesa_insumo'
-                ? 'Descrição da Compra / Insumo *'
+                ? 'Descrição da Despesa Variável *'
                 : 'Nome do Produto no Estoque *'
           }
           placeholder={
             tipo === 'fixa'
               ? 'Ex: Aluguel da sala, Luz, Internet'
               : tipo === 'despesa_insumo'
-                ? 'Ex: Compra de géis e top coats'
+                ? 'Ex: Compra de géis, frete, cursos, manutenção'
                 : 'Ex: Gel Classic Cover Vòlia'
           }
           value={nome}
