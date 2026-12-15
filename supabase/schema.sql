@@ -101,7 +101,7 @@ CREATE TABLE IF NOT EXISTS public.agendamentos (
 CREATE TABLE IF NOT EXISTS public.despesas_insumos (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-    tipo TEXT NOT NULL CHECK (tipo IN ('fixa', 'insumo')),
+    tipo TEXT NOT NULL CHECK (tipo IN ('fixa', 'insumo', 'despesa_insumo')),
     nome TEXT NOT NULL,
     valor NUMERIC(10,2) NOT NULL DEFAULT 0.00,
     data_vencimento DATE,
@@ -112,8 +112,10 @@ CREATE TABLE IF NOT EXISTS public.despesas_insumos (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
 );
 
--- Garantir coluna de alerta caso tabela já exista
+-- Garantir coluna de alerta e constraint atualizada caso a tabela já exista
 ALTER TABLE public.despesas_insumos ADD COLUMN IF NOT EXISTS qtd_minima_alerta INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE public.despesas_insumos DROP CONSTRAINT IF EXISTS despesas_insumos_tipo_check;
+ALTER TABLE public.despesas_insumos ADD CONSTRAINT despesas_insumos_tipo_check CHECK (tipo IN ('fixa', 'insumo', 'despesa_insumo'));
 
 -- ==============================================================================
 -- 7. ÍNDICES DE ALTA PERFORMANCE

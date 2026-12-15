@@ -4,7 +4,7 @@ import Input from '../ui/Input';
 import Select from '../ui/Select';
 import Button from '../ui/Button';
 import Tabs from '../ui/Tabs';
-import { DollarSign, Calendar, Package, Layers, AlertTriangle } from 'lucide-react';
+import { DollarSign, Calendar, Layers, AlertTriangle, ShoppingBag } from 'lucide-react';
 import { format } from 'date-fns';
 
 export function DespesaModal({
@@ -42,7 +42,7 @@ export function DespesaModal({
         setNome('');
         setValor('');
         setDataVencimento(format(new Date(), 'yyyy-MM-dd'));
-        setStatusPagamento('pendente');
+        setStatusPagamento(tipoPadrao === 'despesa_insumo' ? 'pago' : 'pendente');
         setQtdUso(1);
         setQtdReserva(1);
         setQtdMinimaAlerta(1);
@@ -57,14 +57,16 @@ export function DespesaModal({
       return;
     }
 
+    const ehDespesa = tipo === 'fixa' || tipo === 'despesa_insumo';
+
     setLoading(true);
     try {
       await onSalvar({
         tipo,
         nome: nome.trim(),
         valor: parseFloat(valor) || 0,
-        data_vencimento: tipo === 'fixa' ? dataVencimento : null,
-        status_pagamento: tipo === 'fixa' ? statusPagamento : 'pago',
+        data_vencimento: ehDespesa ? dataVencimento : null,
+        status_pagamento: ehDespesa ? statusPagamento : 'pago',
         qtd_uso: tipo === 'insumo' ? parseInt(qtdUso, 10) || 0 : 0,
         qtd_reserva: tipo === 'insumo' ? parseInt(qtdReserva, 10) || 0 : 0,
         qtd_minima_alerta:
@@ -88,48 +90,76 @@ export function DespesaModal({
       title={
         itemParaEdicao
           ? itemParaEdicao.tipo === 'insumo'
-            ? 'Editar Insumo de Estoque'
-            : 'Editar Despesa'
-          : 'Cadastrar Custo ou Insumo'
+            ? 'Editar Item do Estoque'
+            : itemParaEdicao.tipo === 'despesa_insumo'
+              ? 'Editar Despesa de Insumo'
+              : 'Editar Despesa Fixa'
+          : tipo === 'insumo'
+            ? 'Adicionar ao Estoque'
+            : 'Novo Registro'
       }
-      description="Gerencie seus custos fixos e abastecimento de produtos com alerta de reposição"
+      description={
+        tipo === 'insumo'
+          ? 'Controle de quantidade em estoque e alerta de reposição (não contabiliza como gasto)'
+          : 'Gastos contabilizados no mês selecionado para o balanço financeiro'
+      }
     >
-      {!itemParaEdicao && (
+      {!itemParaEdicao && tipoPadrao !== 'insumo' && (
         <div className="mb-4">
           <Tabs
             tabs={[
+              { id: 'despesa_insumo', label: 'Despesas Insumos', icon: ShoppingBag },
               { id: 'fixa', label: 'Despesa Fixa', icon: Layers },
-              { id: 'insumo', label: 'Insumo / Estoque', icon: Package },
             ]}
             activeTab={tipo}
-            onChange={setTipo}
+            onChange={(novoTipo) => {
+              setTipo(novoTipo);
+              if (novoTipo === 'despesa_insumo') {
+                setStatusPagamento('pago');
+              } else if (novoTipo === 'fixa') {
+                setStatusPagamento('pendente');
+              }
+            }}
           />
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <Input
-          label={tipo === 'fixa' ? 'Descrição da Despesa *' : 'Nome do Produto / Insumo *'}
-          placeholder={tipo === 'fixa' ? 'Ex: Aluguel da sala, Luz, Internet' : 'Ex: Gel Classic Cover Vòlia'}
+          label={
+            tipo === 'fixa'
+              ? 'Descrição da Despesa *'
+              : tipo === 'despesa_insumo'
+                ? 'Descrição da Compra / Insumo *'
+                : 'Nome do Produto no Estoque *'
+          }
+          placeholder={
+            tipo === 'fixa'
+              ? 'Ex: Aluguel da sala, Luz, Internet'
+              : tipo === 'despesa_insumo'
+                ? 'Ex: Compra de géis e top coats'
+                : 'Ex: Gel Classic Cover Vòlia'
+          }
           value={nome}
           onChange={(e) => setNome(e.target.value)}
           required
         />
 
-        <Input
-          label="Valor de Custo (R$)"
-          type="number"
-          step="0.01"
-          placeholder="0.00"
-          value={valor}
-          onChange={(e) => setValor(e.target.value)}
-          icon={DollarSign}
-        />
-
-        {tipo === 'fixa' ? (
+        {tipo !== 'insumo' ? (
           <>
             <Input
-              label="Data de Vencimento"
+              label="Valor do Gasto (R$) *"
+              type="number"
+              step="0.01"
+              placeholder="0.00"
+              value={valor}
+              onChange={(e) => setValor(e.target.value)}
+              icon={DollarSign}
+              required
+            />
+
+            <Input
+              label={tipo === 'despesa_insumo' ? 'Data do Gasto (Mês Contabilizado)' : 'Data de Vencimento'}
               type="date"
               value={dataVencimento}
               onChange={(e) => setDataVencimento(e.target.value)}
@@ -141,22 +171,25 @@ export function DespesaModal({
               value={statusPagamento}
               onChange={(e) => setStatusPagamento(e.target.value)}
             >
-              <option value="pendente">Pendente de Pagamento</option>
               <option value="pago">Já Pago</option>
+              <option value="pendente">Pendente de Pagamento</option>
             </Select>
           </>
         ) : (
           <div className="flex flex-col gap-3">
             <div className="grid grid-cols-2 gap-3">
               <Input
-                label="Frascos em Uso"
+                label="Valor Unitário (R$)"
                 type="number"
-                min="0"
-                value={qtdUso}
-                onChange={(e) => setQtdUso(e.target.value)}
+                step="0.01"
+                placeholder="0.00"
+                value={valor}
+                onChange={(e) => setValor(e.target.value)}
+                icon={DollarSign}
+                helperText="Apenas informativo (não soma nos gastos)"
               />
               <Input
-                label="Frascos em Reserva"
+                label="Quantidade em Estoque"
                 type="number"
                 min="0"
                 value={qtdReserva}
@@ -171,13 +204,13 @@ export function DespesaModal({
                 <span>Ponto Crítico de Reposição Urgente</span>
               </div>
               <Input
-                label="Definir a partir de qual quantidade reserva se torna URGENTE comprar: *"
+                label="Definir a partir de qual quantidade em estoque se torna URGENTE comprar: *"
                 type="number"
                 min="0"
                 max="99"
                 value={qtdMinimaAlerta}
                 onChange={(e) => setQtdMinimaAlerta(e.target.value)}
-                helperText={`Quando o estoque reserva for ≤ ${qtdMinimaAlerta || 0}, o produto será marcado com alerta vermelho de compra urgente.`}
+                helperText={`Quando o estoque for ≤ ${qtdMinimaAlerta || 0}, o produto será marcado com alerta vermelho de compra urgente.`}
                 required
               />
             </div>

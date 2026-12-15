@@ -17,7 +17,7 @@ import { Phone, Lock, User, Store, Calendar, ArrowRight, PlayCircle } from 'luci
 // CONTROLE DO BOTÃO DEMO:
 // Altere para true para exibir o botão Demo, ou false para manter oculto.
 // ============================================================================
-const EXIBIR_BOTAO_DEMO = false;
+const EXIBIR_BOTAO_DEMO = true;
 
 export function LoginPage() {
   const [isSignUp, setIsSignUp] = useState(false);

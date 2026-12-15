@@ -649,13 +649,25 @@ export const INITIAL_MOCK_DATA = {
       qtd_uso: 0,
       qtd_reserva: 0,
     },
-    // Insumos & Estoque
+    // Despesa Insumos (contabilizadas como gasto no mês)
+    {
+      id: 'di1',
+      user_id: 'demo-user-id',
+      tipo: 'despesa_insumo',
+      nome: 'Reposição de Géis e Top Coat',
+      valor: 134.90,
+      data_vencimento: format(new Date(today.getFullYear(), today.getMonth(), 8), 'yyyy-MM-dd'),
+      status_pagamento: 'pago',
+      qtd_uso: 0,
+      qtd_reserva: 0,
+    },
+    // Estoque (apenas controle de frascos/itens, não contabiliza como gasto)
     {
       id: 'i1',
       user_id: 'demo-user-id',
       tipo: 'insumo',
       nome: 'Gel Construtor Vòlia Classic Cover',
-      valor: 89.90,
+      valor: 0,
       data_vencimento: null,
       status_pagamento: 'pago',
       qtd_uso: 1,

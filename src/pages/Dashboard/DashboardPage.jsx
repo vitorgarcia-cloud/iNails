@@ -73,7 +73,9 @@ export function DashboardPage() {
           0
         );
 
+        // Itens de 'insumo' (Estoque) não são contabilizados como gasto; apenas 'fixa' e 'despesa_insumo'
         const despesasDoMes = despesasLista.filter((d) => {
+          if (d.tipo === 'insumo') return false;
           const dataStr = d.data_vencimento || d.created_at;
           if (!dataStr) return false;
           try {

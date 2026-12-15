@@ -54,6 +54,12 @@ export function GraficoFaturamentoCustos({
     setItemSelecionado(null);
   };
 
+  // Itens de 'insumo' (Estoque) não entram nos custos; apenas 'fixa' e 'despesa_insumo'
+  const despesasContabilizaveis = useMemo(
+    () => despesas.filter((d) => d.tipo !== 'insumo'),
+    [despesas]
+  );
+
   // Cálculo das colunas com base no filtro selecionado (Ano / Mês / Semana)
   const dadosGrafico = useMemo(() => {
     // 1. FILTRO POR ANO: Mostra os 12 meses do ano
@@ -79,7 +85,7 @@ export function GraficoFaturamentoCustos({
         );
 
         // Custos: Despesas do mês
-        const despMes = despesas.filter((d) => {
+        const despMes = despesasContabilizaveis.filter((d) => {
           const dataStr = d.data_vencimento || d.created_at;
           if (!dataStr) return false;
           try {
@@ -134,7 +140,7 @@ export function GraficoFaturamentoCustos({
           0
         );
 
-        const despSemana = despesas.filter((d) => {
+        const despSemana = despesasContabilizaveis.filter((d) => {
           const dataStr = d.data_vencimento || d.created_at;
           if (!dataStr) return false;
           try {
@@ -182,7 +188,7 @@ export function GraficoFaturamentoCustos({
         0
       );
 
-      const despDia = despesas.filter((d) => {
+      const despDia = despesasContabilizaveis.filter((d) => {
         const dataStr = d.data_vencimento || d.created_at;
         if (!dataStr) return false;
         try {
@@ -207,7 +213,7 @@ export function GraficoFaturamentoCustos({
         qtdAtendimentos: agsDia.length,
       };
     });
-  }, [tipoFiltro, dataReferencia, agendamentos, despesas]);
+  }, [tipoFiltro, dataReferencia, agendamentos, despesasContabilizaveis]);
 
   // Totais gerais do período filtrado
   const totalFaturamentoPeriodo = dadosGrafico.reduce((acc, cur) => acc + cur.faturamento, 0);

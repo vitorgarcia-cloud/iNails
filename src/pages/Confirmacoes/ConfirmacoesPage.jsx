@@ -70,6 +70,7 @@ export function ConfirmacoesPage() {
       nomeEstudio,
       dataHora: agendamento.data_hora,
       nomeServico,
+      mensagemPersonalizada: profile?.mensagem_whatsapp,
     });
 
     const link = gerarLinkWhatsApp(telefone, mensagem);
