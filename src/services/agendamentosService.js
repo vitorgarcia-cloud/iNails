@@ -59,20 +59,19 @@ export const agendamentosService = {
   },
 
   /**
-   * Retorna os agendamentos de amanhã que ainda NÃO estão confirmados (D-1 WhatsApp)
+   * Retorna os agendamentos de uma data específica que ainda NÃO estão confirmados
    */
-  async listarDeAmanhaNaoConfirmados() {
-    const amanha = addDays(new Date(), 1);
-    const inicioAmanha = startOfDay(amanha);
-    const fimAmanha = endOfDay(amanha);
+  async listarNaoConfirmadosPorData(dataAlvo = new Date()) {
+    const inicioDia = startOfDay(dataAlvo);
+    const fimDia = endOfDay(dataAlvo);
 
     if (isDemoSession() || !isSupabaseConfigured) {
       const db = getMockDB();
       const list = (db.agendamentos || []).filter(a => {
         const d = parseISO(a.data_hora);
-        const ehAmanha = isSameDay(d, amanha);
+        const mesmoDia = isSameDay(d, dataAlvo);
         const statusNaoConfirmado = a.status === 'pendente';
-        return ehAmanha && statusNaoConfirmado;
+        return mesmoDia && statusNaoConfirmado;
       });
 
       const populados = list.map(a => ({
@@ -87,12 +86,26 @@ export const agendamentosService = {
     const { data, error } = await supabase
       .from('agendamentos')
       .select('*, clientes(id, nome, telefone), servicos_base(id, nome, valor_padrao)')
-      .gte('data_hora', inicioAmanha.toISOString())
-      .lte('data_hora', fimAmanha.toISOString())
+      .gte('data_hora', inicioDia.toISOString())
+      .lte('data_hora', fimDia.toISOString())
       .eq('status', 'pendente')
       .order('data_hora', { ascending: true });
 
     return { data, error };
+  },
+
+  /**
+   * Retorna os agendamentos de hoje que ainda NÃO estão confirmados
+   */
+  async listarDeHojeNaoConfirmados() {
+    return this.listarNaoConfirmadosPorData(new Date());
+  },
+
+  /**
+   * Retorna os agendamentos de amanhã que ainda NÃO estão confirmados (D-1 WhatsApp)
+   */
+  async listarDeAmanhaNaoConfirmados() {
+    return this.listarNaoConfirmadosPorData(addDays(new Date(), 1));
   },
 
   /**

@@ -5,6 +5,7 @@ import { useToast } from '../../hooks/useToast';
 import Card from '../../components/ui/Card';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
+import Tabs from '../../components/ui/Tabs';
 import EmptyState from '../../components/common/EmptyState';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import { formatDataBR, formatHoraBR, formatMoeda, formatTelefone } from '../../utils/formatters';
@@ -25,6 +26,8 @@ import { ptBR } from 'date-fns/locale';
 export function ConfirmacoesPage() {
   const { profile } = useAuth();
   const toast = useToast();
+  const [abaAtiva, setAbaAtiva] = useState('amanha'); // 'hoje' | 'amanha'
+  const [agendamentosHoje, setAgendamentosHoje] = useState([]);
   const [agendamentosAmanha, setAgendamentosAmanha] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -35,12 +38,17 @@ export function ConfirmacoesPage() {
   const carregarConfirmacoes = useCallback(async () => {
     setLoading(true);
     try {
-      const { data, error } = await agendamentosService.listarDeAmanhaNaoConfirmados();
-      if (error) throw error;
-      setAgendamentosAmanha(data || []);
+      const [resHoje, resAmanha] = await Promise.all([
+        agendamentosService.listarDeHojeNaoConfirmados(),
+        agendamentosService.listarDeAmanhaNaoConfirmados(),
+      ]);
+      if (resHoje.error) throw resHoje.error;
+      if (resAmanha.error) throw resAmanha.error;
+      setAgendamentosHoje(resHoje.data || []);
+      setAgendamentosAmanha(resAmanha.data || []);
     } catch (err) {
       console.error('Erro ao carregar confirmações:', err);
-      toast.error('Erro ao carregar agendamentos de amanhã.');
+      toast.error('Erro ao carregar agendamentos pendentes.');
     } finally {
       setLoading(false);
     }
@@ -50,8 +58,16 @@ export function ConfirmacoesPage() {
     carregarConfirmacoes();
   }, [carregarConfirmacoes]);
 
-  const amanha = addDays(new Date(), 1);
-  const textoAmanha = format(amanha, "EEEE, dd 'de' MMMM", { locale: ptBR });
+  const ehHoje = abaAtiva === 'hoje';
+  const dataExibida = ehHoje ? new Date() : addDays(new Date(), 1);
+  const textoData = format(dataExibida, "EEEE, dd 'de' MMMM", { locale: ptBR });
+  const agendamentosLista = ehHoje ? agendamentosHoje : agendamentosAmanha;
+
+  const handleTrocarAba = (novaAba) => {
+    setAbaAtiva(novaAba);
+    setRodadaAtiva(false);
+    setIndiceAtual(0);
+  };
 
   // Disparar WhatsApp para um agendamento individual
   const enviarWhatsApp = (agendamento) => {
@@ -81,7 +97,11 @@ export function ConfirmacoesPage() {
   const handleConfirmar = async (agendamentoId) => {
     try {
       await agendamentosService.atualizarStatus(agendamentoId, 'confirmado');
-      setAgendamentosAmanha((prev) => prev.filter((a) => a.id !== agendamentoId));
+      if (ehHoje) {
+        setAgendamentosHoje((prev) => prev.filter((a) => a.id !== agendamentoId));
+      } else {
+        setAgendamentosAmanha((prev) => prev.filter((a) => a.id !== agendamentoId));
+      }
       toast.success('Horário confirmado com sucesso!');
     } catch {
       toast.error('Erro ao confirmar.');
@@ -90,21 +110,25 @@ export function ConfirmacoesPage() {
 
   // Iniciar rodada passo-a-passo
   const iniciarRodada = () => {
-    if (agendamentosAmanha.length === 0) return;
+    if (agendamentosLista.length === 0) return;
     setRodadaAtiva(true);
     setIndiceAtual(0);
     // Abre direto o primeiro WhatsApp
-    enviarWhatsApp(agendamentosAmanha[0]);
+    enviarWhatsApp(agendamentosLista[0]);
   };
 
   const proximoDaRodada = () => {
-    if (indiceAtual + 1 < agendamentosAmanha.length) {
-      const proximo = agendamentosAmanha[indiceAtual + 1];
+    if (indiceAtual + 1 < agendamentosLista.length) {
+      const proximo = agendamentosLista[indiceAtual + 1];
       setIndiceAtual((prev) => prev + 1);
       enviarWhatsApp(proximo);
     } else {
       setRodadaAtiva(false);
-      toast.success('🎉 Parabéns! Todos os lembretes de amanhã foram enviados!');
+      toast.success(
+        ehHoje
+          ? '🎉 Parabéns! Todos os lembretes de hoje foram enviados!'
+          : '🎉 Parabéns! Todos os lembretes de amanhã foram enviados!'
+      );
     }
   };
 
@@ -117,11 +141,11 @@ export function ConfirmacoesPage() {
             Central de Confirmações
           </h1>
           <p className="text-xs text-brand-600 font-semibold mt-0.5 capitalize">
-            {textoAmanha}
+            {textoData}
           </p>
         </div>
 
-        {agendamentosAmanha.length > 0 && !rodadaAtiva && (
+        {agendamentosLista.length > 0 && !rodadaAtiva && (
           <Button
             variant="primary"
             size="sm"
@@ -132,6 +156,16 @@ export function ConfirmacoesPage() {
           </Button>
         )}
       </div>
+
+      {/* Alternador de Abas: Hoje / Amanhã (padrão Amanhã) */}
+      <Tabs
+        tabs={[
+          { id: 'hoje', label: 'Hoje', count: agendamentosHoje.length },
+          { id: 'amanha', label: 'Amanhã', count: agendamentosAmanha.length },
+        ]}
+        activeTab={abaAtiva}
+        onChange={handleTrocarAba}
+      />
 
       {/* Banner Informativo */}
       <Card padding="p-3.5" className="bg-gradient-to-r from-brand-50 to-pink-50 border-brand-200/80">
@@ -149,11 +183,11 @@ export function ConfirmacoesPage() {
       </Card>
 
       {/* Assistente da Rodada Ativa */}
-      {rodadaAtiva && agendamentosAmanha[indiceAtual] && (
+      {rodadaAtiva && agendamentosLista[indiceAtual] && (
         <Card padding="p-4" className="border-2 border-brand-500 bg-brand-50/30 flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-brand-700 uppercase tracking-wide">
-              Rodada em Andamento: {indiceAtual + 1} de {agendamentosAmanha.length}
+              Rodada em Andamento: {indiceAtual + 1} de {agendamentosLista.length}
             </span>
             <button
               onClick={() => setRodadaAtiva(false)}
@@ -166,16 +200,16 @@ export function ConfirmacoesPage() {
           <div className="flex items-center justify-between bg-white rounded-xl p-3 border border-brand-200">
             <div>
               <h3 className="text-sm font-extrabold text-slate-900">
-                {agendamentosAmanha[indiceAtual].clientes?.nome}
+                {agendamentosLista[indiceAtual].clientes?.nome}
               </h3>
               <p className="text-xs text-brand-600 font-medium">
-                {agendamentosAmanha[indiceAtual].servicos_base?.nome} • {formatHoraBR(agendamentosAmanha[indiceAtual].data_hora)}
+                {agendamentosLista[indiceAtual].servicos_base?.nome} • {formatHoraBR(agendamentosLista[indiceAtual].data_hora)}
               </p>
             </div>
             <Button
               size="sm"
               variant="outline"
-              onClick={() => enviarWhatsApp(agendamentosAmanha[indiceAtual])}
+              onClick={() => enviarWhatsApp(agendamentosLista[indiceAtual])}
               icon={RotateCcw}
             >
               Reabrir Chat
@@ -189,7 +223,7 @@ export function ConfirmacoesPage() {
               size="md"
               icon={Check}
               onClick={() => {
-                handleConfirmar(agendamentosAmanha[indiceAtual].id);
+                handleConfirmar(agendamentosLista[indiceAtual].id);
                 proximoDaRodada();
               }}
             >
@@ -206,24 +240,28 @@ export function ConfirmacoesPage() {
         </Card>
       )}
 
-      {/* Lista de Atendimentos Pendentes para Amanhã */}
+      {/* Lista de Atendimentos Pendentes */}
       {loading ? (
-        <LoadingSpinner text="Buscando agendamentos de amanhã..." />
-      ) : agendamentosAmanha.length === 0 ? (
+        <LoadingSpinner text={ehHoje ? 'Buscando agendamentos de hoje...' : 'Buscando agendamentos de amanhã...'} />
+      ) : agendamentosLista.length === 0 ? (
         <EmptyState
           icon={CalendarCheck}
-          title="Tudo pronto para amanhã!"
-          description="Nenhum atendimento pendente de confirmação para o dia de amanhã. Todos já foram confirmados ou não há horários agendados."
+          title={ehHoje ? 'Tudo pronto para hoje!' : 'Tudo pronto para amanhã!'}
+          description={
+            ehHoje
+              ? 'Nenhum atendimento pendente de confirmação para o dia de hoje. Todos já foram confirmados ou não há horários agendados.'
+              : 'Nenhum atendimento pendente de confirmação para o dia de amanhã. Todos já foram confirmados ou não há horários agendados.'
+          }
           actionLabel="Atualizar Lista"
           onAction={carregarConfirmacoes}
         />
       ) : (
         <div className="flex flex-col gap-3">
           <span className="text-xs font-bold uppercase tracking-wider text-slate-500 px-1">
-            {agendamentosAmanha.length} {agendamentosAmanha.length === 1 ? 'cliente aguardando confirmação' : 'clientes aguardando confirmação'}
+            {agendamentosLista.length} {agendamentosLista.length === 1 ? 'cliente aguardando confirmação' : 'clientes aguardando confirmação'}
           </span>
 
-          {agendamentosAmanha.map((agendamento) => {
+          {agendamentosLista.map((agendamento) => {
             const cliente = agendamento.clientes;
             const servico = agendamento.servicos_base;
 
