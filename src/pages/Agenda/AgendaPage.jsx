@@ -216,6 +216,7 @@ export function AgendaPage() {
         onClose={() => setModalAberto(false)}
         clientes={clientes}
         servicos={servicos}
+        agendamentos={agendamentos}
         dataInicial={dataModal}
         onSalvar={criarAgendamento}
       />
@@ -227,6 +228,7 @@ export function AgendaPage() {
         agendamento={agendamentoEmEdicao}
         clientes={clientes}
         servicos={servicos}
+        agendamentos={agendamentos}
         onSalvar={atualizarAgendamento}
       />
     </div>

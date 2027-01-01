@@ -92,8 +92,16 @@ CREATE TABLE IF NOT EXISTS public.agendamentos (
     status TEXT NOT NULL DEFAULT 'pendente' CHECK (status IN ('pendente', 'confirmado', 'concluido', 'cancelado')),
     observacao TEXT,
     is_recorrente BOOLEAN NOT NULL DEFAULT false,
+    servicos JSONB DEFAULT NULL,
+    agendamento_pai_id UUID REFERENCES public.agendamentos(id) ON DELETE SET NULL,
+    ciclo_manutencao INTEGER DEFAULT NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
 );
+
+-- Garantir colunas adicionais para múltiplos serviços e vínculo de manutenções
+ALTER TABLE public.agendamentos ADD COLUMN IF NOT EXISTS servicos JSONB DEFAULT NULL;
+ALTER TABLE public.agendamentos ADD COLUMN IF NOT EXISTS agendamento_pai_id UUID REFERENCES public.agendamentos(id) ON DELETE SET NULL;
+ALTER TABLE public.agendamentos ADD COLUMN IF NOT EXISTS ciclo_manutencao INTEGER DEFAULT NULL;
 
 -- ==============================================================================
 -- 6. TABELA: despesas_insumos (Custos fixos e controle de estoque de insumos)
@@ -127,6 +135,7 @@ CREATE INDEX IF NOT EXISTS idx_servicos_user_id ON public.servicos_base(user_id)
 CREATE INDEX IF NOT EXISTS idx_agendamentos_user_data ON public.agendamentos(user_id, data_hora);
 CREATE INDEX IF NOT EXISTS idx_agendamentos_cliente ON public.agendamentos(cliente_id);
 CREATE INDEX IF NOT EXISTS idx_agendamentos_status ON public.agendamentos(user_id, status);
+CREATE INDEX IF NOT EXISTS idx_agendamentos_pai ON public.agendamentos(agendamento_pai_id);
 CREATE INDEX IF NOT EXISTS idx_despesas_user_tipo ON public.despesas_insumos(user_id, tipo);
 
 -- ==============================================================================

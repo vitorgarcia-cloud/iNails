@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { agendamentosService } from '../services/agendamentosService';
 import { useToast } from './useToast';
 
+import { formatDataBR } from '../utils/formatters';
+
 export function useAgendamentos(filtros = {}) {
   const [agendamentos, setAgendamentos] = useState([]);
   const [carregando, setCarregando] = useState(true);
@@ -26,31 +28,56 @@ export function useAgendamentos(filtros = {}) {
 
   const criarAgendamento = async (dados, opcoes) => {
     try {
-      const { data, error } = await agendamentosService.criar(dados, opcoes);
+      const { data, error, meta } = await agendamentosService.criar(dados, opcoes);
       if (error) throw error;
       await carregarAgendamentos();
+      const qtd = meta?.qtdProjecoes ?? opcoes?.qtdCiclos ?? dados?.qtdCiclos ?? 3;
       toast.success(
         opcoes?.gerarProjecoes || dados?.gerarProjecoes
-          ? 'Agendamento e as 2 próximas manutenções agendadas com sucesso!'
+          ? `Agendamento e as ${qtd} próximas manutenções agendadas com sucesso!`
           : 'Agendamento salvo com sucesso!'
       );
-      return { data, error: null };
+      if (meta?.conflitosProjecoes?.length > 0) {
+        const datas = meta.conflitosProjecoes
+          .map((c) => formatDataBR(c.dataISO, true))
+          .join(', ');
+        toast.warning(
+          `Atenção: ${meta.conflitosProjecoes.length} manutenção(ões) projetada(s) tem conflito de 2h (${datas}). Revise na agenda.`,
+          6000
+        );
+      }
+      return { data, error: null, meta };
     } catch (err) {
-      toast.error('Erro ao salvar agendamento.');
-      return { data: null, error: err };
+      toast.error(err?.message || 'Erro ao salvar agendamento.');
+      return { data: null, error: err, meta: null };
     }
   };
 
-  const atualizarAgendamento = async (id, dados) => {
+  const atualizarAgendamento = async (id, dados, opcoes) => {
     try {
-      const { data, error } = await agendamentosService.atualizar(id, dados);
+      const { data, error, meta } = await agendamentosService.atualizar(id, dados, opcoes);
       if (error) throw error;
       await carregarAgendamentos();
-      toast.success('Agendamento atualizado com sucesso!');
-      return { data, error: null };
+      if (meta?.manutencoesAtualizadas > 0) {
+        toast.success(
+          `Agendamento e ${meta.manutencoesAtualizadas} manutenção(ões) vinculada(s) atualizados!`
+        );
+      } else {
+        toast.success('Agendamento atualizado com sucesso!');
+      }
+      if (meta?.conflitosManutencoes?.length > 0) {
+        const datas = meta.conflitosManutencoes
+          .map((c) => formatDataBR(c.dataISO, true))
+          .join(', ');
+        toast.warning(
+          `Atenção: ${meta.conflitosManutencoes.length} manutenção(ões) movida(s) conflita(m) com o intervalo de 2h (${datas}).`,
+          6000
+        );
+      }
+      return { data, error: null, meta };
     } catch (err) {
-      toast.error('Erro ao atualizar agendamento.');
-      return { data: null, error: err };
+      toast.error(err?.message || 'Erro ao atualizar agendamento.');
+      return { data: null, error: err, meta: null };
     }
   };
 

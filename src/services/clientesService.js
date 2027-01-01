@@ -1,7 +1,7 @@
 import { supabase, isSupabaseConfigured } from '../config/supabaseClient';
 import { getMockDB, saveMockDB } from './mockData';
 import { isDemoSession } from './authService';
-import { differenceInDays, parseISO } from 'date-fns';
+import { differenceInDays, parseISO, startOfDay } from 'date-fns';
 
 export const clientesService = {
   /**
@@ -122,40 +122,55 @@ export const clientesService = {
   },
 
   /**
-   * Calcula o histórico de visitas, LTV (faturamento acumulado) e status da cliente
+   * Calcula o histórico de visitas, próximos horários agendados, LTV (faturamento acumulado) e status da cliente
    * Status: 'Ativa' (visitou nos últimos 30 dias), 'Em risco' (> 30 dias sem visita)
    */
   async obterMetricasCliente(clienteId) {
-    let agendamentosCliente = [];
+    let todosAgendamentos = [];
 
     if (isDemoSession() || !isSupabaseConfigured) {
       const db = getMockDB();
-      agendamentosCliente = (db.agendamentos || []).filter(
-        a => a.cliente_id === clienteId && a.status === 'concluido'
-      );
+      todosAgendamentos = (db.agendamentos || [])
+        .filter(a => a.cliente_id === clienteId)
+        .map(a => ({
+          ...a,
+          servicos_base: (db.servicos_base || []).find(s => s.id === a.servico_id) || null,
+        }));
     } else {
       const { data } = await supabase
         .from('agendamentos')
-        .select('*, servicos_base(nome)')
+        .select('*, servicos_base(id, nome, intervalo_dias_manutencao, valor_padrao, valor_manutencao)')
         .eq('cliente_id', clienteId)
-        .eq('status', 'concluido')
         .order('data_hora', { ascending: false });
 
-      agendamentosCliente = data || [];
+      todosAgendamentos = data || [];
     }
 
+    const historico = todosAgendamentos
+      .filter(a => a.status === 'concluido')
+      .sort((a, b) => new Date(b.data_hora) - new Date(a.data_hora));
+
+    const inicioHojeMs = startOfDay(new Date()).getTime();
+    const proximosHorarios = todosAgendamentos
+      .filter(a => {
+        if (a.status !== 'pendente' && a.status !== 'confirmado') return false;
+        if (!a.data_hora) return false;
+        const ms = new Date(a.data_hora).getTime();
+        return !Number.isNaN(ms) && ms >= inicioHojeMs;
+      })
+      .sort((a, b) => new Date(a.data_hora) - new Date(b.data_hora));
+
     // Calcula LTV (Total gasto pela cliente)
-    const ltv = agendamentosCliente.reduce((acc, curr) => acc + Number(curr.valor || 0), 0);
-    const totalVisitas = agendamentosCliente.length;
+    const ltv = historico.reduce((acc, curr) => acc + Number(curr.valor || 0), 0);
+    const totalVisitas = historico.length;
 
     // Data da última visita
     let ultimaVisita = null;
     let diasSemVisita = null;
     let status = 'Sem histórico';
 
-    if (agendamentosCliente.length > 0) {
-      const ordenados = [...agendamentosCliente].sort((a, b) => new Date(b.data_hora) - new Date(a.data_hora));
-      ultimaVisita = ordenados[0].data_hora;
+    if (historico.length > 0) {
+      ultimaVisita = historico[0].data_hora;
       diasSemVisita = differenceInDays(new Date(), parseISO(ultimaVisita));
 
       if (diasSemVisita <= 30) {
@@ -171,7 +186,8 @@ export const clientesService = {
       ultimaVisita,
       diasSemVisita,
       status,
-      historico: agendamentosCliente
+      historico,
+      proximosHorarios,
     };
   }
 };

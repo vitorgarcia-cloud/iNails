@@ -1,23 +1,36 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { clientesService } from '../../services/clientesService';
+import { useAuth } from '../../hooks/useAuth';
+import { useToast } from '../../hooks/useToast';
 import Card from '../../components/ui/Card';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import { formatDataBR, formatHoraBR, formatMoeda, formatTelefone } from '../../utils/formatters';
-import { normalizarTelefoneWhatsApp } from '../../utils/whatsapp';
+import { formatarNomesServicos } from '../../utils/agendamentoHelpers';
+import {
+  normalizarTelefoneWhatsApp,
+  criarMensagemProximosHorarios,
+  gerarLinkWhatsApp,
+} from '../../utils/whatsapp';
 import {
   ArrowLeft,
   Phone,
   Calendar,
   MessageCircle,
-  FileText
+  FileText,
+  RefreshCw,
+  Send,
 } from 'lucide-react';
+import { format, parseISO } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 
 export function ClienteDetalhesPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { profile } = useAuth();
+  const toast = useToast();
   const [cliente, setCliente] = useState(null);
   const [metricas, setMetricas] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -55,12 +68,53 @@ export function ClienteDetalhesPage() {
   }
 
   const handleWhatsApp = () => {
-    if (!cliente.telefone) return;
+    if (!cliente.telefone) {
+      toast.warning('Esta cliente não possui número de telefone cadastrado.');
+      return;
+    }
     const phone = normalizarTelefoneWhatsApp(cliente.telefone);
     window.open(`https://wa.me/${phone}`, '_blank');
   };
 
-  const statusVariant = metricas?.status === 'Ativa' ? 'ativa' : metricas?.status === 'Em risco' ? 'em_risco' : 'default';
+  const proximosHorarios = metricas?.proximosHorarios || [];
+
+  const handleEnviarTodosHorarios = () => {
+    if (!cliente.telefone) {
+      toast.warning('Esta cliente não possui número de telefone cadastrado.');
+      return;
+    }
+    if (proximosHorarios.length === 0) return;
+    const mensagem = criarMensagemProximosHorarios({
+      nomeCliente: cliente.nome,
+      nomeEstudio: profile?.nome_estudio || 'Studio iNails',
+      agendamentos: proximosHorarios,
+    });
+    const link = gerarLinkWhatsApp(cliente.telefone, mensagem);
+    window.open(link, '_blank');
+  };
+
+  const formatarDiaSemanaData = (dataISO) => {
+    try {
+      const str = format(parseISO(dataISO), "EEEE, dd 'de' MMMM", { locale: ptBR });
+      return str.charAt(0).toUpperCase() + str.slice(1);
+    } catch {
+      return formatDataBR(dataISO);
+    }
+  };
+
+  const statusVariant =
+    metricas?.status === 'Ativa'
+      ? 'ativa'
+      : metricas?.status === 'Em risco'
+      ? 'em_risco'
+      : 'default';
+
+  const statusLabels = {
+    pendente: 'Pendente',
+    confirmado: 'Confirmado',
+    concluido: 'Concluído',
+    cancelado: 'Cancelado',
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -143,6 +197,73 @@ export function ClienteDetalhesPage() {
         </Card>
       </div>
 
+      {/* Próximos Horários & Manutenções */}
+      <div className="flex flex-col gap-2.5 pt-2">
+        <div className="flex items-center justify-between gap-2 px-1">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-brand-700 flex items-center gap-1.5">
+            <Calendar className="w-3.5 h-3.5 text-brand-500" />
+            Próximos Horários & Manutenções
+          </h3>
+          <span className="text-[11px] font-bold text-slate-400">
+            {proximosHorarios.length}
+          </span>
+        </div>
+
+        {proximosHorarios.length === 0 ? (
+          <Card padding="p-5" className="text-center text-xs text-slate-400">
+            Nenhum horário futuro agendado para esta cliente.
+          </Card>
+        ) : (
+          <>
+            <Button
+              variant="success"
+              size="sm"
+              fullWidth
+              icon={Send}
+              onClick={handleEnviarTodosHorarios}
+            >
+              Enviar todos os horários no WhatsApp
+            </Button>
+
+            {proximosHorarios.map((item) => (
+              <Card
+                key={item.id}
+                padding="p-3.5"
+                className="flex items-center justify-between gap-3 border-brand-100"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <p className="text-xs font-bold text-slate-800">
+                      {formatarNomesServicos(item)}
+                    </p>
+                    {item.is_recorrente && (
+                      <Badge variant="recorrente" size="sm">
+                        <RefreshCw className="w-2.5 h-2.5 inline mr-1" />
+                        Manutenção
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-brand-700 font-semibold mt-0.5">
+                    {formatarDiaSemanaData(item.data_hora)} às {formatHoraBR(item.data_hora)}
+                  </p>
+                </div>
+
+                <div className="text-right shrink-0">
+                  <span className="text-xs font-extrabold text-slate-800">
+                    {formatMoeda(item.valor)}
+                  </span>
+                  <div className="mt-0.5">
+                    <Badge variant={item.status || 'pendente'} size="sm" dot>
+                      {statusLabels[item.status] || item.status}
+                    </Badge>
+                  </div>
+                </div>
+              </Card>
+            ))}
+          </>
+        )}
+      </div>
+
       {/* Histórico de Visitas */}
       <div className="flex flex-col gap-2.5 pt-2">
         <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 px-1">
@@ -158,7 +279,7 @@ export function ClienteDetalhesPage() {
             <Card key={item.id} padding="p-3.5" className="flex items-center justify-between">
               <div>
                 <p className="text-xs font-bold text-slate-800">
-                  {item.servicos_base?.nome || 'Atendimento'}
+                  {formatarNomesServicos(item)}
                 </p>
                 <p className="text-[11px] text-slate-400 mt-0.5">
                   {formatDataBR(item.data_hora, true)}

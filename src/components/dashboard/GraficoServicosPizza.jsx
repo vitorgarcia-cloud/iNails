@@ -57,23 +57,55 @@ export function GraficoServicosPizza({
       });
     });
 
-    // 2. Acumula os atendimentos realizados nos últimos 6 meses
+    // 2. Acumula os atendimentos realizados nos últimos 6 meses (suporta múltiplos serviços)
     concluidos6M.forEach((a) => {
+      const valorTotal = Number(a.valor || a.servicos_base?.valor_padrao || 0);
+
+      if (Array.isArray(a.servicos) && a.servicos.length > 0) {
+        const somaPadrao = a.servicos.reduce(
+          (acc, s) => acc + Number(s?.valor_padrao || 0),
+          0
+        );
+        a.servicos.forEach((s) => {
+          const servicoId = s?.id || s?.nome || 'outro';
+          const nomeServico = s?.nome || 'Outros';
+          const proporcao =
+            somaPadrao > 0
+              ? Number(s?.valor_padrao || 0) / somaPadrao
+              : 1 / a.servicos.length;
+          const valorFatia = valorTotal * proporcao;
+
+          if (mapa.has(servicoId)) {
+            const item = mapa.get(servicoId);
+            item.qtd += 1;
+            item.faturamento += valorFatia;
+          } else {
+            mapa.set(servicoId, {
+              id: servicoId,
+              nome: nomeServico,
+              qtd: 1,
+              faturamento: valorFatia,
+              valor_padrao: Number(s?.valor_padrao || valorFatia),
+            });
+          }
+        });
+        return;
+      }
+
       const servicoId = a.servico_id || a.servicos_base?.id || a.servicos_base?.nome || 'outro';
       const nomeServico = a.servicos_base?.nome || 'Outros';
-      const valor = Number(a.valor || a.servicos_base?.valor_padrao || 0);
 
       if (mapa.has(servicoId)) {
         const item = mapa.get(servicoId);
         item.qtd += 1;
-        item.faturamento += valor;
+        item.faturamento += valorTotal;
       } else {
         mapa.set(servicoId, {
           id: servicoId,
           nome: nomeServico,
           qtd: 1,
-          faturamento: valor,
-          valor_padrao: valor,
+          faturamento: valorTotal,
+          valor_padrao: valorTotal,
         });
       }
     });

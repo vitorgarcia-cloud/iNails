@@ -53,14 +53,14 @@ export function ajustarParaDiaUtil(data, diasTrabalho = [1, 2, 3, 4, 5, 6]) {
  * Calcula as próximas manutenções de um procedimento
  * @param {string|Date} dataInicial Data do primeiro atendimento
  * @param {number} intervaloDias Intervalo em dias (ex: 21 dias para fibra/gel)
- * @param {number} qtdCiclos Quantidade de ciclos futuros a projetar (padrão: 2)
+ * @param {number} qtdCiclos Quantidade de ciclos futuros a projetar (padrão: 3)
  * @param {number[]} diasTrabalho Dias da semana trabalhados (padrão: [1,2,3,4,5,6])
  * @returns {Array<{ ciclo: number, data: Date, dataISO: string, dataCalculada: Date, ajustado: boolean, motivo: string }>}
  */
 export function calcularProximasManutencoes(
   dataInicial,
   intervaloDias,
-  qtdCiclos = 2,
+  qtdCiclos = 3,
   diasTrabalho = [1, 2, 3, 4, 5, 6]
 ) {
   if (!dataInicial || !intervaloDias || intervaloDias <= 0) {

@@ -10,6 +10,7 @@ import EmptyState from '../../components/common/EmptyState';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import { formatDataBR, formatHoraBR, formatMoeda, formatTelefone } from '../../utils/formatters';
 import { criarMensagemConfirmacao, gerarLinkWhatsApp } from '../../utils/whatsapp';
+import { formatarNomesServicos } from '../../utils/agendamentoHelpers';
 import {
   MessageCircle,
   Clock,
@@ -73,7 +74,7 @@ export function ConfirmacoesPage() {
   const enviarWhatsApp = (agendamento) => {
     const nomeCliente = agendamento.clientes?.nome || 'Cliente';
     const telefone = agendamento.clientes?.telefone || '';
-    const nomeServico = agendamento.servicos_base?.nome || 'atendimento';
+    const nomeServico = formatarNomesServicos(agendamento) || 'atendimento';
     const nomeEstudio = profile?.nome_estudio || 'Studio iNails';
 
     if (!telefone) {
@@ -203,7 +204,7 @@ export function ConfirmacoesPage() {
                 {agendamentosLista[indiceAtual].clientes?.nome}
               </h3>
               <p className="text-xs text-brand-600 font-medium">
-                {agendamentosLista[indiceAtual].servicos_base?.nome} • {formatHoraBR(agendamentosLista[indiceAtual].data_hora)}
+                {formatarNomesServicos(agendamentosLista[indiceAtual])} • {formatHoraBR(agendamentosLista[indiceAtual].data_hora)}
               </p>
             </div>
             <Button
@@ -278,7 +279,7 @@ export function ConfirmacoesPage() {
                       </Badge>
                     </div>
                     <p className="text-xs text-brand-600 font-semibold mt-0.5">
-                      {servico?.nome || 'Procedimento'}
+                      {formatarNomesServicos(agendamento)}
                     </p>
                     <p className="text-[11px] text-slate-400 mt-0.5">
                       {cliente?.telefone ? formatTelefone(cliente.telefone) : 'Sem telefone'}

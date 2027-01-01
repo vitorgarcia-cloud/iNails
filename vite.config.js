@@ -43,7 +43,8 @@ export default defineConfig({
         ]
       },
       devOptions: {
-        enabled: true
+        enabled: true,
+        suppressWarnings: true,
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg}']

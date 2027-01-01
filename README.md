@@ -11,7 +11,7 @@ O **NailFlow** é uma Progressive Web App (PWA) moderna, mobile-first e de alta 
 ## 📱 Destaques & Diferenciais
 
 1. **Mobile-First & PWA**: Projetado especificamente para uso em smartphones durante os atendimentos em mesa. Possui botões táteis largos (touch-friendly), barra de navegação inferior (Bottom Navigation Tabs) e suporte a instalação como aplicativo na tela inicial do celular (`manifest.json` e Service Workers).
-2. **Agenda com Recorrência Inteligente**: Ao agendar procedimentos com ciclos (como Alongamento ou Manutenção em Fibra de Vidro a cada 21 dias), o sistema gera automaticamente as projeções dos próximos meses na grade de horários.
+2. **Agenda com Recorrência Inteligente**: Ao agendar procedimentos com ciclos (ex: Alongamento ou Manutenção em Fibra de Vidro a cada 21 dias), o sistema gera automaticamente as projeções dos próximos meses na grade de horários.
 3. **Balanço Mensal (Dashboard Financeiro)**: Acompanhamento de faturamento bruto, custos totais, margem líquida e volume de atendimentos com filtro dinâmico de mês/ano.
 4. **CRM de Clientes & LTV**: Métricas de faturamento acumulado por cliente (Lifetime Value - LTV), histórico de procedimentos e identificação visual de clientes em risco de evasão (> 30 dias sem visita).
 5. **Controle de Frascos & Estoque**: Gestão em tempo real de frascos em uso vs frascos em reserva com alerta visual imediato para itens com reserva $\le 1$.

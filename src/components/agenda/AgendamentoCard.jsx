@@ -2,6 +2,10 @@ import React from 'react';
 import Card from '../ui/Card';
 import Badge from '../ui/Badge';
 import { formatDataBR, formatHoraBR, formatMoeda } from '../../utils/formatters';
+import {
+  formatarNomesServicos,
+  limparTagServicosObservacao,
+} from '../../utils/agendamentoHelpers';
 import { Clock, User, RefreshCw, Trash2, Edit2 } from 'lucide-react';
 
 export function AgendamentoCard({
@@ -11,7 +15,8 @@ export function AgendamentoCard({
   onEdit,
 }) {
   const clienteNome = agendamento.clientes?.nome || 'Cliente';
-  const servicoNome = agendamento.servicos_base?.nome || 'Serviço';
+  const servicoNome = formatarNomesServicos(agendamento);
+  const observacaoLimpa = limparTagServicosObservacao(agendamento.observacao);
   const valor = agendamento.valor || agendamento.servicos_base?.valor_padrao || 0;
   const status = agendamento.status || 'pendente';
   const isRecorrente = agendamento.is_recorrente;
@@ -54,9 +59,9 @@ export function AgendamentoCard({
             <h4 className="text-sm font-bold text-slate-900">{clienteNome}</h4>
           </div>
           <p className="text-xs text-brand-600 font-medium mt-0.5">{servicoNome}</p>
-          {agendamento.observacao && (
+          {observacaoLimpa && (
             <p className="text-[11px] text-slate-400 mt-1 italic line-clamp-1">
-              {agendamento.observacao}
+              {observacaoLimpa}
             </p>
           )}
         </div>
